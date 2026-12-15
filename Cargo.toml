@@ -1,0 +1,19 @@
+[package]
+name = "verbia"
+version = "0.1.0"
+edition = "2021"
+description = "Conway's Game of Life, but every cell is a word"
+repository = "https://github.com/christianivanov/verbia"
+readme = "README.md"
+keywords = ["game-of-life", "embeddings", "tui", "poetry", "spanish"]
+license = "MIT"
+
+[dependencies]
+ratatui = "0.29"
+crossterm = "0.28"
+fastrand = "2"
+ureq = { version = "2", features = ["json"] }
+serde_json = "1"
+
+[profile.release]
+opt-level = 3
