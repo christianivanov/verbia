@@ -13,20 +13,20 @@
 </p>
 
 <p align="center">
-  <img src="assets/demo.gif" alt="verbia running in a terminal: words being born and fading, and a local model turning the phrases into verse" width="100%">
+  <img src="assets/demo.gif" alt="verbia in gallery mode: words being born and fading over a deep night background, and a local model writing a line of verse in the centre" width="100%">
 </p>
 
 <br>
 
 <p align="center">
   <sub>THE BOARD SAYS</sub><br>
-  <code>rain · roof · door · tower</code><br>
-  <i>Rain falls from the roof, down the tower.</i>
+  <code>valley · river · brother</code><br>
+  <i>The brother's river flows through the valley.</i>
 </p>
 
 <p align="center">
-  <code>boat · beach · walk · road · neighborhood</code><br>
-  <i>The neighborhood's boat floats on the beach, road winds under.</i>
+  <code>rain · roof · door · tower</code><br>
+  <i>Rain falls from the roof, down the tower.</i>
 </p>
 
 <br>
@@ -43,6 +43,10 @@ VS Code or Cursor).
 
 It speaks **English** by default and **Spanish** with `--lang es`: the words, the poet
 and the interface.
+
+Press <kbd>z</kbd> (or start with `--gallery`) for **gallery mode**: no panels, just the
+board filling the screen, and each new line of verse written in the centre while the
+board dims behind it.
 
 ## ✦ The poet
 
@@ -77,6 +81,7 @@ Without a server the board keeps running, and the side panel says so.
   <tr><td><kbd>t</kbd></td><td>temperature: 0.2 → 0.5 → 0.9, how much chance there is in a birth</td></tr>
   <tr><td><kbd>s</kbd></td><td>drop a burst of words from one family</td></tr>
   <tr><td><kbd>p</kbd></td><td>turn the poet on / off</td></tr>
+  <tr><td><kbd>z</kbd></td><td>gallery mode: full screen, just the board and the verse</td></tr>
   <tr><td><kbd>g</kbd></td><td>save phrases and lines to <code>verbia_phrases.txt</code></td></tr>
   <tr><td><kbd>r</kbd></td><td>new world</td></tr>
   <tr><td><kbd>q</kbd></td><td>quit</td></tr>
@@ -84,7 +89,7 @@ Without a server the board keeps running, and the side panel says so.
 
 ```bash
 verbia --lang es                 # Spanish words, poet and interface
-verbia --seed 52                 # same seed, same world (the one in the GIF)
+verbia --gallery --seed 119      # same seed, same world (the one in the GIF)
 verbia --temperature 0.9
 verbia --headless --steps 60 --width 12 --height 14 --lines 5   # plain text, no TUI
 ```
@@ -112,6 +117,9 @@ neither word salad nor a list of synonyms.
 
 ## ✦ How it looks
 
+- **Depth.** The night behind the words is not flat: a vignette fades from violet in
+  the centre to near black at the edges, a faint nebula drifts across it, and newborn
+  words and the phrase being read cast a soft halo of their own colour.
 - **Colour by meaning.** The two principal components of the vectors give an angle
   around a cyclic palette (sky, lavender, pink, peach, sand, mint). Words with similar
   meanings share a colour, and territories appear.

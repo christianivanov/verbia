@@ -20,12 +20,14 @@ struct Opciones {
     modelo: String,
     versos: usize,
     idioma: idioma::Idioma,
+    galeria: bool,
 }
 
 const AYUDA: &str = "verbia: the game of life with words
 
   verbia                         run the animation in the terminal
   verbia --lang es               Spanish words, poet and interface (default: en)
+  verbia --gallery               full screen, just the board and the verse (key z)
   verbia --seed 42               same seed, same world
   verbia --temperature 0.9       more chance in each birth (0.0-1.0)
 
@@ -39,7 +41,7 @@ Headless (prints the steps as text):
   verbia --headless --steps 60 --width 12 --height 14 --lines 5
 
 Every option also has its Spanish name: --idioma, --semilla, --temperatura,
---modelo, --poeta, --sin-poeta, --sin-pantalla, --pasos, --ancho, --alto, --versos.";
+--modelo, --poeta, --sin-poeta, --galeria, --sin-pantalla, --pasos, --ancho, --alto, --versos.";
 
 fn leer_opciones() -> Opciones {
     let mut o = Opciones {
@@ -54,6 +56,7 @@ fn leer_opciones() -> Opciones {
         modelo: "qwen2.5:1.5b".into(),
         versos: 5,
         idioma: idioma::Idioma::En,
+        galeria: false,
     };
     let args: Vec<String> = std::env::args().skip(1).collect();
     let mut i = 0;
@@ -62,6 +65,7 @@ fn leer_opciones() -> Opciones {
         match args[i].as_str() {
             "--headless" | "--sin-pantalla" => o.sin_pantalla = true,
             "--no-poet" | "--sin-poeta" => o.poeta = false,
+            "--gallery" | "--galeria" | "--galería" => o.galeria = true,
             "--steps" | "--pasos" => { o.pasos = val(i).parse().unwrap_or(o.pasos); i += 1 }
             "--width" | "--ancho" => { o.ancho = val(i).parse().unwrap_or(o.ancho); i += 1 }
             "--height" | "--alto" => { o.alto = val(i).parse().unwrap_or(o.alto); i += 1 }
@@ -176,14 +180,17 @@ fn main() -> std::io::Result<()> {
     let mut reintento = Instant::now();
 
     let mut term = ratatui::init();
-    let (w, h) = ui::tamano_tablero(term.get_frame().area());
+    let (w, h) = ui::tamano_tablero(term.get_frame().area(), o.galeria);
     let mut semilla = o.semilla;
     let mut m = vida::Mundo::nuevo(w, h, semilla, o.temperatura, &lex);
     let mut vista = ui::Vista {
         t,
+        galeria: o.galeria,
         pausa: false,
         ms: 1400,
         aviso: Some(format!("{} {semilla}", t.semilla)),
+        aviso_desde: Instant::now(),
+        verso_en_cola: None,
         poeta: String::new(),
         encargada: None,
         verso: None,
@@ -197,7 +204,7 @@ fn main() -> std::io::Result<()> {
                 poeta::Respuesta::Verso { id, texto } => {
                     if colocar_verso(&mut m, id, texto.clone()) {
                         let origen = m.frases.iter().find(|f| f.paso == id).map(|f| f.texto.clone()).unwrap_or_default();
-                        vista.verso = Some((origen, texto, Instant::now()));
+                        vista.recibir_verso(origen, texto);
                     }
                 }
                 poeta::Respuesta::Fallo { .. } => reintento = Instant::now() + Duration::from_secs(15),
@@ -221,6 +228,7 @@ fn main() -> std::io::Result<()> {
             format!("{} · {}", poeta.modelo, t.esperando)
         };
 
+        vista.al_dia();
         let avance = if vista.pausa { 1.0 } else { ultimo.elapsed().as_secs_f32() * 1000.0 / vista.ms as f32 };
         let reloj = arranque.elapsed().as_secs_f32();
         if let Err(e) = term.draw(|f| ui::dibujar(f, &m, &lex, &vista, avance, reloj)) {
@@ -229,7 +237,12 @@ fn main() -> std::io::Result<()> {
         // Dibujamos a ~30 fps para que las palabras aparezcan y se apaguen suavemente.
         let espera = Duration::from_millis(33);
         if event::poll(espera)? {
-            if let Event::Key(k) = event::read()? {
+            let ev = event::read()?;
+            if let Event::Resize(..) = ev {
+                let (w, h) = ui::tamano_tablero(term.get_frame().area(), vista.galeria);
+                m.redimensionar(w, h);
+            }
+            if let Event::Key(k) = ev {
                 if k.kind != KeyEventKind::Press {
                     continue;
                 }
@@ -239,6 +252,11 @@ fn main() -> std::io::Result<()> {
                     KeyCode::Char('+') => vista.ms = (vista.ms * 3 / 4).max(150),
                     KeyCode::Char('-') => vista.ms = (vista.ms * 4 / 3).min(6000),
                     KeyCode::Char('s') => m.rafaga(&lex),
+                    KeyCode::Char('z') => {
+                        vista.galeria = !vista.galeria;
+                        let (w, h) = ui::tamano_tablero(term.get_frame().area(), vista.galeria);
+                        m.redimensionar(w, h);
+                    }
                     KeyCode::Char('p') => {
                         poeta_activo = !poeta_activo;
                         reintento = Instant::now();
@@ -249,19 +267,19 @@ fn main() -> std::io::Result<()> {
                             t if t < 0.75 => 0.9,
                             _ => 0.2,
                         };
-                        vista.aviso = Some(format!("{} {:.1}", t.temperatura, m.temperatura));
+                        vista.avisar(format!("{} {:.1}", t.temperatura, m.temperatura));
                     }
                     KeyCode::Char('g') => {
-                        vista.aviso = Some(match guardar(&m, semilla, t) {
+                        vista.avisar(match guardar(&m, semilla, t) {
                             Ok(r) => format!("{} {r}", t.guardado_en),
                             Err(e) => format!("{}: {e}", t.no_se_pudo_guardar),
                         })
                     }
                     KeyCode::Char('r') => {
                         semilla = fastrand::u64(..);
-                        let (w, h) = ui::tamano_tablero(term.get_frame().area());
+                        let (w, h) = ui::tamano_tablero(term.get_frame().area(), vista.galeria);
                         m = vida::Mundo::nuevo(w, h, semilla, m.temperatura, &lex);
-                        vista.aviso = Some(format!("{} {semilla}", t.semilla));
+                        vista.avisar(format!("{} {semilla}", t.semilla));
                     }
                     _ => {}
                 }

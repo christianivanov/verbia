@@ -112,6 +112,29 @@ impl Mundo {
         }
     }
 
+    /// Cambia el tamaño del tablero conservando lo que quepa, centrado.
+    pub fn redimensionar(&mut self, ancho: usize, alto: usize) {
+        if ancho == self.ancho && alto == self.alto {
+            return;
+        }
+        let dx = ancho as isize - self.ancho as isize;
+        let dy = alto as isize - self.alto as isize;
+        let mut celdas = vec![None; ancho * alto];
+        for y in 0..self.alto {
+            for x in 0..self.ancho {
+                let (nx, ny) = (x as isize + dx / 2, y as isize + dy / 2);
+                if nx >= 0 && ny >= 0 && (nx as usize) < ancho && (ny as usize) < alto {
+                    celdas[ny as usize * ancho + nx as usize] = self.celdas[y * self.ancho + x];
+                }
+            }
+        }
+        self.celdas = celdas;
+        self.fantasmas = vec![None; ancho * alto];
+        self.resaltadas.clear();
+        self.ancho = ancho;
+        self.alto = alto;
+    }
+
     pub fn poblacion(&self) -> usize {
         self.celdas.iter().filter(|c| c.is_some()).count()
     }

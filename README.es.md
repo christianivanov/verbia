@@ -67,6 +67,7 @@ Si no hay servidor, el tablero sigue funcionando y el panel lo indica.
 | `t` | temperatura: 0.2 → 0.5 → 0.9 (cuánto azar hay al nacer) |
 | `s` | lanza una ráfaga de palabras de una misma familia |
 | `p` | enciende / apaga el poeta |
+| `z` | modo galería: pantalla completa, solo el tablero y el verso |
 | `g` | guarda frases y versos en `verbia_frases.txt` |
 | `r` | mundo nuevo |
 | `q` | salir |
@@ -81,6 +82,10 @@ verbia --idioma es --sin-pantalla --pasos 60 --ancho 12 --alto 14 --versos 5   #
 
 Cada opción tiene también su nombre en inglés (`--lang`, `--seed`, `--no-poet`…);
 `verbia --help` las lista todas.
+
+Con <kbd>z</kbd> (o arrancando con `--galeria`) se pasa al **modo galería**: sin paneles,
+solo el tablero a pantalla completa, y cada verso nuevo se escribe en el centro mientras
+el tablero se apaga detrás.
 
 ## ✦ Las reglas
 
@@ -107,6 +112,9 @@ intermedia (ni sopa de palabras ni lista de sinónimos).
 
 ## ✦ Cómo se ve
 
+- **Profundidad**: la noche detrás de las palabras no es plana. Una viñeta va del violeta
+  del centro al casi negro de los bordes, una nebulosa tenue deriva por encima, y las
+  recién nacidas y la frase leída echan un halo suave de su color.
 - **Color por significado**: las dos componentes principales de los vectores dan
   un ángulo que recorre una paleta cíclica (cielo, lavanda, rosa, melocotón, arena,
   menta). Palabras de significado parecido comparten color y se ven "territorios".
