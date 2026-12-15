@@ -71,8 +71,16 @@ impl Mundo {
         let centros: Vec<(f32, f32, Vec<u16>)> = (0..n_terr)
             .map(|_| {
                 let semilla = self.rng.u16(0..lex.len() as u16);
-                let familia = lex.cercanas(lex.v(semilla), &[], 14).into_iter().map(|(i, _)| i).collect();
-                (self.rng.f32() * self.ancho as f32, self.rng.f32() * self.alto as f32, familia)
+                let familia = lex
+                    .cercanas(lex.v(semilla), &[], 14)
+                    .into_iter()
+                    .map(|(i, _)| i)
+                    .collect();
+                (
+                    self.rng.f32() * self.ancho as f32,
+                    self.rng.f32() * self.alto as f32,
+                    familia,
+                )
             })
             .collect();
         for y in 0..self.alto {
@@ -89,7 +97,10 @@ impl Mundo {
                     })
                     .unwrap();
                 let p = fam[self.rng.usize(0..fam.len())];
-                self.celdas[y * self.ancho + x] = Some(Celda { palabra: p, edad: 3 });
+                self.celdas[y * self.ancho + x] = Some(Celda {
+                    palabra: p,
+                    edad: 3,
+                });
             }
         }
     }
@@ -99,14 +110,21 @@ impl Mundo {
         let cx = self.rng.usize(0..self.ancho);
         let cy = self.rng.usize(0..self.alto);
         let semilla = self.rng.u16(0..lex.len() as u16);
-        let fam: Vec<u16> = lex.cercanas(lex.v(semilla), &[], 10).into_iter().map(|(i, _)| i).collect();
+        let fam: Vec<u16> = lex
+            .cercanas(lex.v(semilla), &[], 10)
+            .into_iter()
+            .map(|(i, _)| i)
+            .collect();
         for dy in 0..4 {
             for dx in 0..5 {
                 if self.rng.f32() < 0.55 {
                     let x = (cx + dx) % self.ancho;
                     let y = (cy + dy) % self.alto;
                     let p = fam[self.rng.usize(0..fam.len())];
-                    self.celdas[y * self.ancho + x] = Some(Celda { palabra: p, edad: 0 });
+                    self.celdas[y * self.ancho + x] = Some(Celda {
+                        palabra: p,
+                        edad: 0,
+                    });
                 }
             }
         }
@@ -168,7 +186,8 @@ impl Mundo {
         normalizar(&mut q);
         // Mutación: un empujón aleatorio, mayor cuanto más temperatura.
         let ruido = 0.12 * self.temperatura;
-        q.iter_mut().for_each(|x| *x += (self.rng.f32() - 0.5) * ruido);
+        q.iter_mut()
+            .for_each(|x| *x += (self.rng.f32() - 0.5) * ruido);
         normalizar(&mut q);
         // Lo que abunda, cansa: las palabras muy repetidas en el tablero pierden puntos.
         let pob = self.cuenta.iter().map(|&c| c as f32).sum::<f32>().max(1.0);
@@ -180,7 +199,10 @@ impl Mundo {
         cand.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap());
         cand.truncate(5);
         let t = self.temperatura.max(0.03) * 0.12;
-        let pesos: Vec<f32> = cand.iter().map(|&(_, s)| ((s - cand[0].1) / t).exp()).collect();
+        let pesos: Vec<f32> = cand
+            .iter()
+            .map(|&(_, s)| ((s - cand[0].1) / t).exp())
+            .collect();
         let total: f32 = pesos.iter().sum();
         let mut r = self.rng.f32() * total;
         for (i, w) in pesos.iter().enumerate() {
@@ -218,23 +240,34 @@ impl Mundo {
                         };
                         // Encajar es necesario, pero repetirse aburre: lo que es casi igual
                         // que sus vecinas también muere. Y las palabras viejas se cansan.
-                        let vive = (((n == 2 || n == 3) && encaje > 0.0) || (n == 4 && encaje > 0.32))
+                        let vive = (((n == 2 || n == 3) && encaje > 0.0)
+                            || (n == 4 && encaje > 0.32))
                             && encaje < 0.62
                             && !(c.edad > 24 && self.rng.f32() < 0.05);
                         if vive {
-                            nuevas[i] = Some(Celda { palabra: c.palabra, edad: c.edad.saturating_add(1) });
+                            nuevas[i] = Some(Celda {
+                                palabra: c.palabra,
+                                edad: c.edad.saturating_add(1),
+                            });
                         } else {
                             fantasmas[i] = Some(c.palabra);
                             self.muertes += 1;
                         }
                     }
                     None => {
-                        let afinidad = if n == 2 { dot(lex.v(vec_buf[0]), lex.v(vec_buf[1])) } else { 0.0 };
+                        let afinidad = if n == 2 {
+                            dot(lex.v(vec_buf[0]), lex.v(vec_buf[1]))
+                        } else {
+                            0.0
+                        };
                         let afines = afinidad > 0.42 && afinidad < 0.6;
                         if n == 3 || afines {
                             let madres = vec_buf.clone();
                             let hija = self.elegir_hija(lex, &madres);
-                            nuevas[i] = Some(Celda { palabra: hija, edad: 0 });
+                            nuevas[i] = Some(Celda {
+                                palabra: hija,
+                                edad: 0,
+                            });
                             self.nacimientos += 1;
                         }
                     }
@@ -265,7 +298,9 @@ impl Mundo {
                 while x < self.ancho && self.celdas[y * self.ancho + x].is_some() {
                     x += 1;
                 }
-                let tramo: Vec<Celda> = (ini..x).map(|k| self.celdas[y * self.ancho + k].unwrap()).collect();
+                let tramo: Vec<Celda> = (ini..x)
+                    .map(|k| self.celdas[y * self.ancho + k].unwrap())
+                    .collect();
                 if tramo.len() < 3 || !tramo.iter().any(|c| c.edad == 0) {
                     continue;
                 }
@@ -276,7 +311,10 @@ impl Mundo {
                 if distintas.len() < tramo.len() {
                     continue;
                 }
-                let coh = tramo.windows(2).map(|w| dot(lex.v(w[0]), lex.v(w[1]))).sum::<f32>()
+                let coh = tramo
+                    .windows(2)
+                    .map(|w| dot(lex.v(w[0]), lex.v(w[1])))
+                    .sum::<f32>()
                     / (tramo.len() - 1) as f32;
                 if coh < 0.1 || coh > 0.5 || self.vistas.contains(&distintas) {
                     continue;
@@ -294,9 +332,19 @@ impl Mundo {
             let mut clave = tramo.clone();
             clave.sort();
             self.vistas.insert(clave);
-            let texto = tramo.iter().map(|&p| lex.palabras[p as usize].as_str()).collect::<Vec<_>>().join(" ");
-            if self.frases.front().map_or(true, |f| !f.texto.contains(&texto) && !texto.contains(&f.texto)) {
-                self.frases.push_front(Frase { paso: self.paso, texto, verso: None });
+            let texto = tramo
+                .iter()
+                .map(|&p| lex.palabras[p as usize].as_str())
+                .collect::<Vec<_>>()
+                .join(" ");
+            if self.frases.front().map_or(true, |f| {
+                !f.texto.contains(&texto) && !texto.contains(&f.texto)
+            }) {
+                self.frases.push_front(Frase {
+                    paso: self.paso,
+                    texto,
+                    verso: None,
+                });
                 self.frases.truncate(40);
             }
         }

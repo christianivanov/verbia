@@ -11,7 +11,6 @@ use std::time::Duration;
 
 use crate::idioma::Textos;
 
-
 pub struct Pedido {
     id: u64,
     pub palabras: String,
@@ -51,7 +50,13 @@ impl Poeta {
                 }
             }
         });
-        Poeta { modelo: modelo.to_string(), ocupado: false, ultimo_fallo: None, tx: tx_pedido, rx: rx_resp }
+        Poeta {
+            modelo: modelo.to_string(),
+            ocupado: false,
+            ultimo_fallo: None,
+            tx: tx_pedido,
+            rx: rx_resp,
+        }
     }
 
     /// Encarga un verso. Si el poeta está ocupado, no hace nada: el tablero
@@ -60,7 +65,14 @@ impl Poeta {
         if self.ocupado {
             return false;
         }
-        if self.tx.send(Pedido { id, palabras: palabras.to_string() }).is_ok() {
+        if self
+            .tx
+            .send(Pedido {
+                id,
+                palabras: palabras.to_string(),
+            })
+            .is_ok()
+        {
             self.ocupado = true;
             return true;
         }
@@ -89,7 +101,13 @@ impl Poeta {
     }
 }
 
-fn versificar(agente: &ureq::Agent, url: &str, modelo: &str, t: &Textos, palabras: &str) -> Result<String, String> {
+fn versificar(
+    agente: &ureq::Agent,
+    url: &str,
+    modelo: &str,
+    t: &Textos,
+    palabras: &str,
+) -> Result<String, String> {
     let cuerpo = serde_json::json!({
         "model": modelo,
         "temperature": 0.8,
@@ -101,19 +119,32 @@ fn versificar(agente: &ureq::Agent, url: &str, modelo: &str, t: &Textos, palabra
         ]
     });
     let resp = agente.post(url).send_json(cuerpo).map_err(|e| match e {
-        ureq::Error::Status(c, r) => format!("el servidor respondió {c}: {}", r.into_string().unwrap_or_default()),
+        ureq::Error::Status(c, r) => format!(
+            "el servidor respondió {c}: {}",
+            r.into_string().unwrap_or_default()
+        ),
         ureq::Error::Transport(t) => format!("no hay poeta en {url} ({t})"),
     })?;
-    let v: serde_json::Value = resp.into_json().map_err(|e| format!("respuesta rara: {e}"))?;
-    let texto = v["choices"][0]["message"]["content"].as_str().ok_or("respuesta sin verso")?;
+    let v: serde_json::Value = resp
+        .into_json()
+        .map_err(|e| format!("respuesta rara: {e}"))?;
+    let texto = v["choices"][0]["message"]["content"]
+        .as_str()
+        .ok_or("respuesta sin verso")?;
     Ok(limpiar(texto))
 }
 
 /// Primera línea con contenido, sin comillas ni adornos.
 fn limpiar(t: &str) -> String {
-    let linea = t.lines().map(str::trim).find(|l| !l.is_empty()).unwrap_or("");
+    let linea = t
+        .lines()
+        .map(str::trim)
+        .find(|l| !l.is_empty())
+        .unwrap_or("");
     linea
-        .trim_matches(|c: char| c == '"' || c == '«' || c == '»' || c == '“' || c == '”' || c == '*' || c == '\'')
+        .trim_matches(|c: char| {
+            c == '"' || c == '«' || c == '»' || c == '“' || c == '”' || c == '*' || c == '\''
+        })
         .trim()
         .to_string()
 }
@@ -128,7 +159,10 @@ pub fn fidelidad(palabras: &str, verso: &str) -> (usize, usize) {
         .split_whitespace()
         .filter(|w| {
             let n = w.chars().count();
-            let raiz: String = w.chars().take(n.saturating_sub(2).max(3).min(5).min(n)).collect();
+            let raiz: String = w
+                .chars()
+                .take(n.saturating_sub(2).max(3).min(5).min(n))
+                .collect();
             verso.contains(&raiz)
         })
         .count();
@@ -141,7 +175,10 @@ mod pruebas {
 
     #[test]
     fn limpia_comillas_y_lineas() {
-        assert_eq!(limpiar("\n«Bebe la lluvia con cuchara»\nexplicación"), "Bebe la lluvia con cuchara");
+        assert_eq!(
+            limpiar("\n«Bebe la lluvia con cuchara»\nexplicación"),
+            "Bebe la lluvia con cuchara"
+        );
     }
 
     #[test]

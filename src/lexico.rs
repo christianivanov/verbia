@@ -43,7 +43,12 @@ impl Lexico {
         let palabras: Vec<String> = texto.lines().map(str::to_owned).collect();
         assert_eq!(palabras.len(), n, "palabras y vectores no cuadran");
         assert_eq!(datos.len(), n * dim);
-        let mut lex = Lexico { palabras, dim, datos, tono: Vec::new() };
+        let mut lex = Lexico {
+            palabras,
+            dim,
+            datos,
+            tono: Vec::new(),
+        };
         lex.tono = lex.calcular_tonos();
         lex
     }
@@ -66,7 +71,10 @@ impl Lexico {
             }
             let s = dot(q, self.v(i));
             if mejores.len() < k || s > mejores[mejores.len() - 1].1 {
-                let pos = mejores.iter().position(|&(_, t)| s > t).unwrap_or(mejores.len());
+                let pos = mejores
+                    .iter()
+                    .position(|&(_, t)| s > t)
+                    .unwrap_or(mejores.len());
                 mejores.insert(pos, (i, s));
                 mejores.truncate(k);
             }
